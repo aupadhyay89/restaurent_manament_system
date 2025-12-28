@@ -1,0 +1,38 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Tables - Restaurant{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Tables</h1>
+    <a class="btn btn-primary" href="{% url 'core:table-add' %}">Add Table</a>
+</div>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for table in tables %}
+        <tr>
+            <td>{{ table.table_number }}</td>
+            <td>{{ table.seating_capacity }}</td>
+            <td>{{ table.get_status_display }}</td>
+            <td>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'core:table-edit' table.pk %}">Edit</a>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'core:table-delete' table.pk %}">Delete</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">No tables yet.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

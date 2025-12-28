@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Kitchen Dashboard{% endblock %}
+
+{% block content %}
+<h3>New Orders</h3>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Table</th>
+            <th>Items</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in new_orders %}
+        <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.table.table_number }}</td>
+            <td>
+                {% for item in order.order_items.all %}
+                {{ item.menu_item.name }} x{{ item.quantity }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </td>
+            <td>
+                {% if order.is_new %}
+                <form method="post" action="{% url 'core:mark_order_seen' order.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button class="btn btn-warning btn-sm">Mark as Seen</button>
+                </form>
+                {% endif %}
+                {% if order.status == 'in_kitchen' %}
+                <form method="post" action="{% url 'core:mark_order_served' order.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button class="btn btn-success btn-sm">Mark Served</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">No new orders</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

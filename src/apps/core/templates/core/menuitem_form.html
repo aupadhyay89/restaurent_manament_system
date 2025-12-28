@@ -1,0 +1,12 @@
+{% extends 'core/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Menu item form - Restaurant{% endblock %}
+
+{% block content %}
+<h1>{% if object %}Edit{% else %}Add{% endif %} Menu Item</h1>
+<form method="post">{% csrf_token %}
+    {% crispy form %}
+    <a class="btn btn-secondary" href="{% url 'core:menu-list' %}">Back</a>
+</form>
+{% endblock %}

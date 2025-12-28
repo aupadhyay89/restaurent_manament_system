@@ -1,0 +1,11 @@
+{% extends 'core/base.html' %}
+{% block title %}Confirm payment - Bill {{ bill.id }}{% endblock %}
+
+{% block content %}
+<h1>Confirm Payment</h1>
+<p>Are you sure you want to mark bill {{ bill.id }} as paid?</p>
+<form method="post">{% csrf_token %}
+    <button class="btn btn-success">Yes, mark as paid</button>
+    <a class="btn btn-secondary" href="{% url 'core:bill-detail' bill.pk %}">Cancel</a>
+</form>
+{% endblock %}

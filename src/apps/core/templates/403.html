@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Access Denied{% endblock %}
+
+{% block content %}
+<div
+  style="display: flex; justify-content: center; align-items: center; min-height: 60vh; text-align: center; padding: 2rem;">
+  <div>
+    <h1 style="font-size: 3rem; color: #dc3545; margin-bottom: 1rem;">🚫 Access Denied</h1>
+    <p style="font-size: 1.2rem; margin-bottom: 2rem;">
+      Sorry, you don’t have permission to view this page.
+    </p>
+    <a href="{% url 'core:home' %}"
+      style="display: inline-block; padding: 0.8rem 1.5rem; border-radius: 6px; background-color: #007bff; color: white; text-decoration: none; font-weight: bold;">
+      Go to Home
+    </a>
+  </div>
+</div>
+{% endblock %}

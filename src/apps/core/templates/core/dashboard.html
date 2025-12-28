@@ -1,0 +1,194 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+    <!-- Tables -->
+    <h2 class="mt-4">Table Status</h2>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Total Tables</h5>
+                <p class="card-text fs-3" id="total-tables">{{ total_tables }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Available Tables</h5>
+                <p class="card-text fs-3" id="available-tables">{{ available_tables }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h5 class="card-title">Occupied Tables</h5>
+                <p class="card-text fs-3" id="occupied-tables">{{ occupied_tables }}</p>
+            </div>
+        </div>
+    </div>
+    <!-- Orders -->
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title">Pending Bills</h5>
+                <p class="card-text fs-3" id="pending-bills">{{ pending_bills }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h1>Today's Dashboard</h1>
+
+<h2 class="mt-4">Kitchen Order Status</h2>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h6 class="card-title text-white">Not Seen</h6>
+                <p class="fs-2 fw-bold" id="orders-not-seen">{{ orders_not_seen }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h6 class="card-title text-white">Served</h6>
+                <p class="fs-2 fw-bold" id="orders-served">{{ orders_served }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h6 class="card-title text-white">In Kitchen</h6>
+                <p class="fs-2 fw-bold" id="orders-in-kitchen">{{ orders_in_kitchen }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="mt-4">Order Status</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h5 class="card-title">Total Orders</h5>
+                <p class="fs-2 fw-bold" id="total-orders">{{ total_orders }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h5 class="card-title">Completed Orders</h5>
+                <p class="fs-2 fw-bold" id="completed-orders">{{ completed_orders }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h5 class="card-title">In Progress Orders</h5>
+                <p class="fs-2 fw-bold" id="in-progress-orders">{{ in_progress_orders }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mt-4">Recent Orders</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Table</th>
+            <th>Items</th>
+            <th>Status</th>
+            <th>Total Value</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in recent_orders %}
+        <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.table.table_number }}</td>
+            <td>
+                {% for item in order.order_items.all %}
+                {{ item.menu_item.name }} x{{ item.quantity }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </td>
+            <td>{{ order.get_status_display }}</td>
+            <td>₹ {{ order.total_value }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5" class="text-center">No orders yet</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // const socket = new WebSocket("ws://" + window.location.host + "/ws/dashboard/");
+
+
+    // socket.onopen = function () {
+    //     console.log("✅ Dashboard WS connected");
+    // };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const socket = new WebSocket(`${ws_scheme}://${window.location.host}/ws/dashboard/`);
+
+        socket.onopen = () => console.log("✅ Dashboard WS connected");
+
+        console.log("Checking....")
+        console.log(document.getElementById("orders-in-kitchen"))
+        console.log("Initial orders in kitchen:", document.getElementById("orders-in-kitchen").innerText);
+
+        socket.onclose = () => console.warn("❌ Dashboard WS closed");
+        socket.onerror = (err) => console.error("⚠️ Dashboard WS error:", err);
+
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data);
+
+            // Example: update dashboard counters
+            document.getElementById("total-tables").innerText = data.total_tables;
+            document.getElementById("available-tables").innerText = data.available_tables;
+            document.getElementById("occupied-tables").innerText = data.occupied_tables;
+            document.getElementById("pending-bills").innerText = data.pending_bills;
+            document.getElementById("total-orders").innerText = data.total_orders;
+            document.getElementById("completed-orders").innerText = data.completed_orders;
+            document.getElementById("in-progress-orders").innerText = data.in_progress_orders;
+            document.getElementById("orders-not-seen").innerText = data.orders_not_seen;
+            document.getElementById("orders-served").innerText = data.orders_served;
+            document.getElementById("orders-in-kitchen").innerText = data.orders_in_kitchen;
+
+        };
+
+        socket.onclose = function () {
+            console.warn("❌ Dashboard WS closed");
+        };
+
+        socket.onerror = function (error) {
+            console.error("⚠️ Dashboard WS error", error);
+        };
+    });
+
+</script>
+{% endblock extra_js %}

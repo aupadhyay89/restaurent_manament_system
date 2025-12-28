@@ -1,0 +1,58 @@
+{% extends 'core/base.html' %}
+{% load math_filters %}
+{% block title %}Order {{ order.id }} - Restaurant{% endblock %}
+
+{% block content %}
+<div>
+    <div>
+        <h1>Order {{ order.id }}</h1>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'core:order-edit' order.pk %}">Edit</a>
+        {% if has_bill %}
+        <a class="btn btn-sm btn-success" href="{% url 'core:bill-detail' bill.pk %}">View Bill</a>
+        {% else %}
+        <form method="post" action="{% url 'core:bill-generate' order.pk %}" style="display:inline">{% csrf_token %}
+            <button class="btn btn-sm btn-primary">Generate Bill</button>
+        </form>
+        {% endif %}
+        <p><strong>Table:</strong> {{ order.table.table_number }} - <strong>Status:</strong>
+            {{ order.get_status_display }}</p>
+        <p><strong>Total:</strong> {{ order.total_price }}</p>
+
+        <h3>Items</h3>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.order_items.all %}
+                <tr>
+                    <td>{{ item.menu_item.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.menu_item.price }}</td>
+                    <td>
+                        {{ item.menu_item.price|floatformat:2|add:""|floatformat:2 }} x {{ item.quantity }} =
+                        {{ item.menu_item.price|multiply:item.quantity }}
+                    </td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-danger"
+                            href="{% url 'core:orderitem-delete' item.pk %}">Remove</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">No items yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <a class="btn btn-primary" href="{% url 'core:orderitem-add' order.pk %}">Add Item</a>
+    </div>
+
+    {% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'core/base.html' %}
+{% block title %}Bill {{ bill.id }} - Restaurant{% endblock %}
+
+{% block content %}
+<h1>Bill for Order {{ bill.order.id }}</h1>
+
+<p><strong>Table:</strong> {{ bill.table.table_number }}</p>
+<p><strong>Status:</strong> {{ bill.get_status_display }}</p>
+
+<h3>Items</h3>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Unit</th>
+            <th>Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.menu_item.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.menu_item.price }}</td>
+            <td>{{ item.menu_item.price|floatformat:2 }} x {{ item.quantity }} =
+                {{ item.menu_item.price|floatformat:2|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="mt-3">
+    <p><strong>Subtotal:</strong> {{ bill.subtotal }}</p>
+    <p><strong>Tax ({{ bill.tax_percentage }}%):</strong> {{ bill.tax_amount }}</p>
+    <p><strong>Total:</strong> {{ bill.total }}</p>
+</div>
+
+{% if bill.status == bill.BillStatus.PENDING %}
+<form method="post" action="{% url 'core:bill-pay' bill.pk %}">{% csrf_token %}
+    <button class="btn btn-success">Pay Now</button>
+</form>
+{% else %}
+<p class="text-success">Paid ✅</p>
+{% endif %}
+
+<a class="btn btn-secondary mt-2" href="{% url 'core:order-detail' bill.order.pk %}">Back to Order</a>
+{% endblock %}
