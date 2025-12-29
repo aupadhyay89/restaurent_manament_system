@@ -12,14 +12,12 @@ from .tasks import send_kitchen_email
 def notify_kitchen_new_order(sender, instance, created, **kwargs):
     if created:
         # Email content
-        subject = f"New Order Placed: Order {instance.id}"
         items = "\n".join(
             [
                 f"{item.menu_item.name} x{item.quantity}"
                 for item in instance.order_items.all()
             ]
         )
-        message = f"New order for Table {instance.table.table_number}:\n\n{items}\n\nPlease prepare it."
 
         # Replace with kitchen emails
         kitchen_emails = ["kitchen@example.com"]
@@ -31,7 +29,6 @@ def notify_kitchen_new_order(sender, instance, created, **kwargs):
 
 def broadcast_dashboard_data():
     channel_layer = get_channel_layer()
-    print("Channel layer: ", channel_layer)
 
     if channel_layer is None:
         print("❌ Channel layer is None")

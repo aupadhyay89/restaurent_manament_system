@@ -1,9 +1,11 @@
+from datetime import date, timedelta
 from decimal import Decimal
 from random import randint
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from rolepermissions.roles import assign_role
 
 from apps.core.models import (
@@ -13,10 +15,9 @@ from apps.core.models import (
     OrderItem,
     Table,
 )
+from apps.core.views import _update_order_total
 
 User = get_user_model()
-
-from apps.core.views import _update_order_total
 
 
 class Command(BaseCommand):
@@ -30,8 +31,9 @@ class Command(BaseCommand):
         tables = self.create_tables()
         menu_items = self.create_menu_items()
 
+        # Create orders for the last 7 days (completed for past days)
         for table in tables:
-            self.create_orders(table, menu_items)
+            self.create_orders_for_seven_days(table, menu_items)
 
         self.stdout.write(self.style.SUCCESS("Seeding completed successfully ✅"))
 
@@ -132,20 +134,38 @@ class Command(BaseCommand):
     # -----------------------------
     # ORDERS, ITEMS & BILLS
     # -----------------------------
-    def create_orders(self, table, menu_items):
+    def create_orders_for_seven_days(self, table, menu_items):
+        # Loop for 7 days from today (including today)
+        today = timezone.now().date()
+        for day_offset in range(7):
+            order_date = today - timedelta(days=day_offset)
+            self.create_order_for_day(table, menu_items, order_date)
+
+    def create_order_for_day(self, table, menu_items, order_date):
+
+        now = timezone.now()
+        is_today = order_date == now.date()
+
+        # Create the order
         order = Order.objects.create(
             table=table,
-            status=Order.OrderStatus.PLACED,
+            status=(
+                Order.OrderStatus.PLACED
+                if order_date == date.today()
+                else Order.OrderStatus.COMPLETED
+            ),
             is_new=True,
         )
 
-        for item in MenuItem.objects.all():
+        # Add items to the order
+        for item in menu_items:
             OrderItem.objects.create(
                 order=order,
                 menu_item=item,
                 quantity=randint(1, 5),
             )
 
+        # Update the order total
         _update_order_total(order)
 
         # Update table status
@@ -155,8 +175,30 @@ class Command(BaseCommand):
         # Create bill
         bill = Bill.objects.create(order=order, table=table)
 
+        # Finalize the bill if it's not for today
+        if not is_today:
+            bill.status = Bill.BillStatus.PAID  # Mark bill as paid for past orders
+            bill.save()
+
+        backdated_dt = timezone.make_aware(
+            timezone.datetime.combine(order_date, now.time())
+        )
+
+        # Order.objects.filter(id=order.id).update(
+        #     created_at=backdated_dt,
+        #     updated_at=backdated_dt,
+        # )
+
+        order.created_at = backdated_dt
+        order.updated_at = backdated_dt
+
+        print("Order created at:", order.created_at)
+        print("Order updated at:", order.updated_at)
+
+        order.save()
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Order {order.id} created for Table {table.table_number} with Bill {bill.id}"
+                f"Order {order.id} created for Table {table.table_number} on {order.created_at} with Bill {bill.id}, Status: {order.status}, Bill Status: {bill.status}"
             )
         )
